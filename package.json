@@ -42,7 +42,8 @@
     "test:output": "cross-env CI=true jest --json --outputFile=.storybook/test-results.json",
     "licenses": "license-checker --csv --out licenses.csv",
     "snyk-protect": "snyk protect",
-    "bump": "bump-package-versions --part=patch --strategy=highest ./package.json"
+    "bump": "bump-package-versions --part=patch --strategy=highest ./package.json",
+    "publish:registry": "node scripts/publish.mjs"
   },
   "peerDependencies": {
     "@popperjs/core": "2.11.6",
