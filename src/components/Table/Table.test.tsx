@@ -234,4 +234,42 @@ describe('<Table />', () => {
 
 		expect(container.querySelector('.u-spacer-top')).not.toBeInTheDocument();
 	});
+
+	it('Should only wrap the table in a scroll container when `horizontalScroll` is set', () => {
+		const { container, rerender } = render(<Table columns={COLUMNS} data={DATA} rowKey="id" />);
+
+		expect(container.querySelector('.c-table__scroll-container')).not.toBeInTheDocument();
+
+		rerender(<Table columns={COLUMNS} data={DATA} rowKey="id" horizontalScroll />);
+
+		expect(screen.getByRole('table').parentElement).toHaveClass('c-table__scroll-container');
+	});
+
+	it('Should render the `emptyStateMessage` outside of the scroll container', () => {
+		const emptyStateMessage = 'No data test test no data...';
+
+		const { container } = render(
+			<Table
+				columns={COLUMNS}
+				data={[]}
+				rowKey="id"
+				emptyStateMessage={emptyStateMessage}
+				horizontalScroll
+			/>
+		);
+
+		expect(screen.getByText(emptyStateMessage)).toBeInTheDocument();
+		expect(container.querySelector('.c-table__scroll-container')).not.toHaveTextContent(
+			emptyStateMessage
+		);
+	});
+
+	it('Should not render a scroll container when `useCards` is set', () => {
+		const { container } = render(
+			<Table columns={COLUMNS} data={DATA} rowKey="id" horizontalScroll useCards />
+		);
+
+		expect(container.querySelector('.c-table__card')).toBeInTheDocument();
+		expect(container.querySelector('.c-table__scroll-container')).not.toBeInTheDocument();
+	});
 });

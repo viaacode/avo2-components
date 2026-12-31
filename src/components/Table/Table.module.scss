@@ -246,6 +246,41 @@ $i: 1;
 	}
 }
 
+/* Horizontal scroll
+   Scrolls the columns that don't fit, instead of letting the table overflow its parent
+   ========================================================================== */
+
+.c-table__scroll-container {
+	overflow-x: auto;
+
+	// Show a shadow on the side(s) where there are more columns.
+	// The covers scroll along with the table and hide the shadow once that side is reached
+	background:
+		linear-gradient(to right, $c-table-background-color 50%, transparent) left / 4.8rem 100% no-repeat local,
+		linear-gradient(to left, $c-table-background-color 50%, transparent) right / 4.8rem 100% no-repeat local,
+		linear-gradient(to right, rgba(colors.$color-gray-700, 0.3), transparent) left / 1.6rem 100% no-repeat scroll,
+		linear-gradient(to left, rgba(colors.$color-gray-700, 0.3), transparent) right / 1.6rem 100% no-repeat scroll;
+
+	// Always show the scrollbar, also on systems that only show it while scrolling (eg: macOS)
+	&::-webkit-scrollbar {
+		height: 1.2rem;
+	}
+
+	&::-webkit-scrollbar-track {
+		background-color: colors.$color-gray-50;
+	}
+
+	&::-webkit-scrollbar-thumb {
+		border-radius: 0.6rem;
+		background-color: colors.$color-gray-300;
+	}
+
+	// Position the dropdown menus and tooltips outside of the scroll container, so they aren't cut off
+	.c-table td {
+		position: static;
+	}
+}
+
 /* Card + table context
    ========================================================================== */
 
