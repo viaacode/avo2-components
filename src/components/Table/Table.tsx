@@ -55,6 +55,11 @@ export interface TablePropsSchema extends DefaultProps {
 	emptyStateMessage?: string;
 	isLoading?: boolean;
 	horizontal?: boolean;
+	/**
+	 * Scroll the columns that don't fit horizontally, instead of letting the table overflow its parent.
+	 * Has no effect in combination with `useCards`
+	 */
+	horizontalScroll?: boolean;
 	nowrap?: boolean;
 	onColumnClick?: (id: string) => void;
 	onRowClick?: (rowData: any) => void;
@@ -83,6 +88,7 @@ export const Table: FunctionComponent<TablePropsSchema> = ({
 	emptyStateMessage,
 	isLoading = false,
 	horizontal,
+	horizontalScroll = false,
 	nowrap,
 	onColumnClick = noop,
 	onRowClick,
@@ -231,167 +237,169 @@ export const Table: FunctionComponent<TablePropsSchema> = ({
 		);
 	};
 
-	const renderTable = () => (
-		<>
-			<table
-				className={clsx(className, {
-					// Normal
-					'c-table': true,
-					'c-table--align-middle': align,
-					'c-table--bordered': variant === 'bordered',
-					'c-table--invisible': variant === 'invisible',
-					'c-table--horizontal': horizontal,
-					'c-table--nowrap': nowrap,
-					'c-table--striped': striped,
-					'c-table--styled': variant === 'styled' || variant === 'bordered',
-					'c-table--untable': untable,
-					'c-table--with-row-focus': enableRowFocusOnClick,
+	const renderTableElement = () => (
+		<table
+			className={clsx(className, {
+				// Normal
+				'c-table': true,
+				'c-table--align-middle': align,
+				'c-table--bordered': variant === 'bordered',
+				'c-table--invisible': variant === 'invisible',
+				'c-table--horizontal': horizontal,
+				'c-table--nowrap': nowrap,
+				'c-table--striped': striped,
+				'c-table--styled': variant === 'styled' || variant === 'bordered',
+				'c-table--untable': untable,
+				'c-table--with-row-focus': enableRowFocusOnClick,
 
-					// Module
-					[styles['c-table']]: true,
-					[styles['c-table--align-middle']]: align,
-					[styles['c-table--bordered']]: variant === 'bordered',
-					[styles['c-table--invisible']]: variant === 'invisible',
-					[styles['c-table--horizontal']]: horizontal,
-					[styles['c-table--nowrap']]: nowrap,
-					[styles['c-table--striped']]: striped,
-					[styles['c-table--styled']]: variant === 'styled' || variant === 'bordered',
-					[styles['c-table--untable']]: untable,
-				})}
-			>
-				{children ? (
-					children
-				) : (
-					<>
-						{columns.length > 0 && (
-							<thead>
-								<tr>
+				// Module
+				[styles['c-table']]: true,
+				[styles['c-table--align-middle']]: align,
+				[styles['c-table--bordered']]: variant === 'bordered',
+				[styles['c-table--invisible']]: variant === 'invisible',
+				[styles['c-table--horizontal']]: horizontal,
+				[styles['c-table--nowrap']]: nowrap,
+				[styles['c-table--striped']]: striped,
+				[styles['c-table--styled']]: variant === 'styled' || variant === 'bordered',
+				[styles['c-table--untable']]: untable,
+			})}
+		>
+			{children ? (
+				children
+			) : (
+				<>
+					{columns.length > 0 && (
+						<thead>
+							<tr>
+								{enableRowFocusOnClick && (
+									// biome-ignore lint/a11y/noAriaHiddenOnFocusable: this is a hidden first column to show a selection indicator. This should not be visible to screen readers
+									<th
+										aria-hidden={true}
+										className={clsx('c-table__focus-cell', styles['c-table__focus-cell'])}
+									>
+										&nbsp;
+									</th>
+								)}
+								{showCheckboxes && (
+									<th
+										className={clsx('c-table__checkbox-column', styles['c-table__checkbox-column'])}
+									>
+										<Checkbox
+											label=""
+											checked={areAllItemsSelected()}
+											onChange={toggleAllItemSelection}
+										/>
+									</th>
+								)}
+								{showRadioButtons && (
+									<th
+										className={clsx('c-table__checkbox-column', styles['c-table__checkbox-column'])}
+									/>
+								)}
+								{columns.map(renderHeading)}
+							</tr>
+						</thead>
+					)}
+					{data.length > 0 && rowKey && (
+						<tbody>
+							{data.map((rowData, rowIndex) => (
+								<tr
+									key={`table-row-${getRowKey(rowData)}`}
+									className={clsx(className, {
+										'u-clickable': !!onRowClick,
+									})}
+									onClick={() => handleRowClick(rowData)}
+								>
 									{enableRowFocusOnClick && (
-										// biome-ignore lint/a11y/noAriaHiddenOnFocusable: this is a hidden first column to show a selection indicator. This should not be visible to screen readers
-										<th
-											aria-hidden={true}
-											className={clsx('c-table__focus-cell', styles['c-table__focus-cell'])}
+										<td
+											className={clsx('c-table__focus-cell', styles['c-table__focus-cell'], {
+												'c-table__focus-cell--active': getRowKey(rowData) === focusedRowId,
+											})}
 										>
-											&nbsp;
-										</th>
+											<button
+												type="button"
+												className={clsx(
+													'c-table__focus-cell-button',
+													styles['c-table__focus-cell-button']
+												)}
+												onClick={(e) => {
+													e.stopPropagation();
+													handleRowClick(rowData);
+												}}
+												onFocus={() => handleRowFocus(rowData)}
+												aria-label="Focus row"
+											>
+												&nbsp;
+											</button>
+										</td>
 									)}
 									{showCheckboxes && (
-										<th
+										<td
 											className={clsx(
+												'u-clickable',
 												'c-table__checkbox-column',
 												styles['c-table__checkbox-column']
 											)}
+											onClick={() => toggleItemSelection(rowData)}
+											onKeyUp={handleEnterOrSpace(() => toggleItemSelection(rowData))}
+											onFocus={() => handleRowFocus(rowData)}
 										>
 											<Checkbox
 												label=""
-												checked={areAllItemsSelected()}
-												onChange={toggleAllItemSelection}
+												checked={
+													!!selectedItemIds.find(
+														(selectedItemId) => selectedItemId === getRowKey(rowData)
+													)
+												}
 											/>
-										</th>
+										</td>
 									)}
 									{showRadioButtons && (
-										<th
+										<td
 											className={clsx(
+												'u-clickable',
 												'c-table__checkbox-column',
 												styles['c-table__checkbox-column']
 											)}
-										/>
+											onClick={() => toggleRadioItemSelection(rowData)}
+											onKeyUp={handleEnterOrSpace(() => toggleRadioItemSelection(rowData))}
+											onFocus={() => handleRowFocus(rowData)}
+										>
+											<RadioButton
+												label=""
+												name={getRowKey(rowData)}
+												value={getRowKey(rowData)}
+												checked={
+													!!selectedItemIds.find(
+														(selectedItemId) => selectedItemId === getRowKey(rowData)
+													)
+												}
+											/>
+										</td>
 									)}
-									{columns.map(renderHeading)}
+									{columns
+										.map((col) => col.id)
+										.map((columnId, columnIndex) => (
+											<td key={columnId}>{renderCell(rowData, columnId, rowIndex, columnIndex)}</td>
+										))}
 								</tr>
-							</thead>
-						)}
-						{data.length > 0 && rowKey && (
-							<tbody>
-								{data.map((rowData, rowIndex) => (
-									<tr
-										key={`table-row-${getRowKey(rowData)}`}
-										className={clsx(className, {
-											'u-clickable': !!onRowClick,
-										})}
-										onClick={() => handleRowClick(rowData)}
-									>
-										{enableRowFocusOnClick && (
-											<td
-												className={clsx('c-table__focus-cell', styles['c-table__focus-cell'], {
-													'c-table__focus-cell--active': getRowKey(rowData) === focusedRowId,
-												})}
-											>
-												<button
-													type="button"
-													className={clsx(
-														'c-table__focus-cell-button',
-														styles['c-table__focus-cell-button']
-													)}
-													onClick={(e) => {
-														e.stopPropagation();
-														handleRowClick(rowData);
-													}}
-													onFocus={() => handleRowFocus(rowData)}
-													aria-label="Focus row"
-												>
-													&nbsp;
-												</button>
-											</td>
-										)}
-										{showCheckboxes && (
-											<td
-												className={clsx(
-													'u-clickable',
-													'c-table__checkbox-column',
-													styles['c-table__checkbox-column']
-												)}
-												onClick={() => toggleItemSelection(rowData)}
-												onKeyUp={handleEnterOrSpace(() => toggleItemSelection(rowData))}
-												onFocus={() => handleRowFocus(rowData)}
-											>
-												<Checkbox
-													label=""
-													checked={
-														!!selectedItemIds.find(
-															(selectedItemId) => selectedItemId === getRowKey(rowData)
-														)
-													}
-												/>
-											</td>
-										)}
-										{showRadioButtons && (
-											<td
-												className={clsx(
-													'u-clickable',
-													'c-table__checkbox-column',
-													styles['c-table__checkbox-column']
-												)}
-												onClick={() => toggleRadioItemSelection(rowData)}
-												onKeyUp={handleEnterOrSpace(() => toggleRadioItemSelection(rowData))}
-												onFocus={() => handleRowFocus(rowData)}
-											>
-												<RadioButton
-													label=""
-													name={getRowKey(rowData)}
-													value={getRowKey(rowData)}
-													checked={
-														!!selectedItemIds.find(
-															(selectedItemId) => selectedItemId === getRowKey(rowData)
-														)
-													}
-												/>
-											</td>
-										)}
-										{columns
-											.map((col) => col.id)
-											.map((columnId, columnIndex) => (
-												<td key={columnId}>
-													{renderCell(rowData, columnId, rowIndex, columnIndex)}
-												</td>
-											))}
-									</tr>
-								))}
-							</tbody>
-						)}
-					</>
-				)}
-			</table>
+							))}
+						</tbody>
+					)}
+				</>
+			)}
+		</table>
+	);
+
+	const renderTable = () => (
+		<>
+			{horizontalScroll ? (
+				<div className={clsx('c-table__scroll-container', styles['c-table__scroll-container'])}>
+					{renderTableElement()}
+				</div>
+			) : (
+				renderTableElement()
+			)}
 			{!children && !data.length && emptyStateMessage && (
 				<Spacer margin={['left-small', 'top']}>{emptyStateMessage}</Spacer>
 			)}

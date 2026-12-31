@@ -192,3 +192,21 @@ MobileCardsTable.args = {
 	renderCell: (row: any[], cell: any) => renderCell(row, cell),
 	useCards: true,
 };
+
+export const HorizontalScrollTable = Template.bind({});
+HorizontalScrollTable.args = {
+	columns: COLUMNS,
+	data: DATA,
+	rowKey: 'id',
+	renderCell: (row: any[], cell: any) => renderCell(row, cell),
+	variant: 'styled',
+	nowrap: true,
+	horizontalScroll: true,
+};
+HorizontalScrollTable.decorators = [
+	(Story) => (
+		<div style={{ width: '32rem' }}>
+			<Story />
+		</div>
+	),
+];
